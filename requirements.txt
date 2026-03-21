@@ -1,0 +1,9 @@
+django
+djangorestframework
+django-cors-headers
+langchain
+langchain-community
+langgraph
+chromadb
+pypdf
+langchain-text-splitters

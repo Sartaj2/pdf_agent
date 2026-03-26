@@ -37,7 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'PdfAI'
+    'PdfAI',
     'rest_framework',
     'corsheaders',
 ]

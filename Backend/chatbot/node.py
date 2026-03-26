@@ -1,17 +1,13 @@
-import os
 from dotenv import load_dotenv
 from langgraph.graph import StateGraph, END, START
 from langchain_ollama import ChatOllama
-from typing import TypedDict, Annotated, List, Union
-from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
-from langgraph.checkpoint.memory import MemorySaver
-from langgraph.graph.message import add_messages
-from Vector_Store import search
+from typing import TypedDict
+from PdfAI.Vector_Store import search
 
 load_dotenv()
 
 class AgentState(TypedDict):
-    document: str
+    document: list
     question: str
     answer: str
     is_relevant: bool
@@ -40,7 +36,7 @@ def grade_node(state: AgentState) -> AgentState:
 
 def generate_node(state: AgentState) -> AgentState:
     question = state["question"]
-    documents = state["documents"]
+    documents = state["document"]
     docs_text = "\n".join([doc.page_content for doc in documents])
     prompt = f"""Use the context below to answer the question: {question}
     if the question is not related to the context, say "I don't know"

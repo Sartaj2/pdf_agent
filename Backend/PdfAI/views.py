@@ -20,18 +20,26 @@ class UploadPdf(APIView):
             for chunk in pdf_file.chunks():
                 f.write(chunk)
         #now pass path to ingest
-        ingest(pdf_path)
+        ingest(pdf_path, reset=True)
         return JsonResponse({"message": "PDF uploaded successfully"})
-#ChatView
-@csrf_exempt
-def post(request):
-    question = request.data.get('question')
-    if not question:
-        return JsonResponse({"error": "No question provided"}, status=400)
-    result = app.invoke({
-            "question": question,
-            "document": [],
-            "answer": "",
-            "is_relevant": False
-        })
-    return JsonResponse({"message": "Question answered successfully", "answer": result["answer"]}, status=200)
+# ChatView — use APIView so request.data works for JSON (e.g. Postman)
+@method_decorator(csrf_exempt, name="dispatch")
+class ChatView(APIView):
+    def post(self, request):
+        question = request.data.get("question")
+        thread_id = request.data.get("thread_id", "default")
+        if not question:
+            return JsonResponse({"error": "No question provided"}, status=400)
+        result = app.invoke(
+            {
+                "question": question,
+                "document": [],
+                "answer": "",
+                "is_relevant": False,
+            },
+            config={"configurable": {"thread_id": thread_id}},
+        )
+        return JsonResponse(
+            {"message": "Question answered successfully", "answer": result["answer"]},
+            status=200,
+        )

@@ -2,8 +2,12 @@ from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_ollama import OllamaEmbeddings
 from langchain_community.vectorstores import Chroma
+from pathlib import Path
 
-def ingest(pdf_path: str, persist_directory: str = "./chroma_db"):
+PERSIST_DIR = str((Path(__file__).resolve().parent / "chroma_db").resolve())
+COLLECTION_NAME = "pdf_agent"
+
+def ingest(pdf_path: str, persist_directory: str = PERSIST_DIR, collection_name: str = COLLECTION_NAME, reset: bool = True):
     loader = PyPDFLoader(pdf_path)
     pages = loader.load()
 
@@ -14,19 +18,34 @@ def ingest(pdf_path: str, persist_directory: str = "./chroma_db"):
     chunks = splitter.split_documents(pages)
 
     embeddings = OllamaEmbeddings(model="nomic-embed-text")
-    db = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
+    db = Chroma(
         persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
     )
+
+    if reset:
+        try:
+            db.delete_collection()
+        except Exception:
+            # Collection may not exist yet; safe to ignore.
+            pass
+        db = Chroma(
+            persist_directory=persist_directory,
+            embedding_function=embeddings,
+            collection_name=collection_name,
+        )
+
+    db.add_documents(chunks)
     db.persist()
     return db
 
-def search(question: str):
+def search(question: str, persist_directory: str = PERSIST_DIR, collection_name: str = COLLECTION_NAME):
     embeddings = OllamaEmbeddings(model="nomic-embed-text")
     db = Chroma(
-        persist_directory="./chroma_db",
-        embedding_function=embeddings
+        persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
     )
     results = db.similarity_search(question, k=3)
     return results

@@ -1,74 +1,68 @@
-import { useState } from 'react';
-import { sendMessage, uploadPDF } from './api';
-import UploadPDF from './UploadPDF'
-import ChatWindow from './ChatWindow'
-import ChatInput from './chatInput'
+import { useState, useEffect } from 'react';
+import UploadPanel from './components/UploadPanel';
+import ChatInterface from './components/ChatInterface';
+import { getThreadId, resetThreadId } from './services/api';
+import { RotateCcw } from 'lucide-react';
 
-interface Message {
-    role: 'user' | 'assistant';
-    content: string;
-}
+export default function App() {
+  const [pdfName, setPdfName] = useState<string | null>(null);
+  const [threadId, setThreadId] = useState<string>('');
 
-const App = () => {
+  useEffect(() => {
+    setThreadId(getThreadId());
+  }, []);
 
-    const [messages, setMessages] = useState<Message[]>([]);
-    const [isUploaded, setIsUploaded] = useState(false);
-    const [isUploading, setIsUploading] = useState(false);
-    const [uploadError, setUploadError] = useState<string | null>(null);
+  const handleUploadSuccess = (filename: string) => {
+    setPdfName(filename);
+  };
 
-    const handleUpload = async (file: File) => {
-        try {
-            setIsUploading(true);
-            setUploadError(null);
-            await uploadPDF(file);
-            setIsUploaded(true);
-        } catch (error) {
-            console.error('Error uploading PDF:', error);
-            setUploadError('Upload failed. Check backend is running on http://localhost:8000 and CORS is allowed.');
-            setIsUploaded(false);
-        } finally {
-            setIsUploading(false);
-        }
-    }
-    const handleSendMessage = async (message: string) => {
-        try {
-            //add user message to messages list
-            setMessages((prev: Message[]) => [...prev, { role: 'user', content: message }]);
-            const response = await sendMessage(message, "default_thread_id");
-            setMessages((prev: Message[]) => [...prev, { role: 'assistant', content: response }]);
-        } catch (error) {
-            console.error('Error sending message:', error);
-        }
-    }
-    return (
-        <div>
-            {/* header */}
-            <h1>AI Document Chatbot</h1>
-    
-            {/* PDF upload */}
-            {!isUploaded && <UploadPDF onUpload={handleUpload} />}
-            <div style={{ marginTop: 8, opacity: 0.8 }}>
-                {isUploading
-                    ? 'Uploading PDF...'
-                    : isUploaded
-                        ? 'PDF uploaded. You can chat now.'
-                        : 'No PDF uploaded yet.'}
+  const handleNewChat = () => {
+    const newId = resetThreadId();
+    setThreadId(newId);
+    setPdfName(null);
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-white">
+      {/* Header */}
+      <header className="border-b border-slate-200 bg-white">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-sm">PA</span>
             </div>
-            {uploadError && (
-                <div style={{ marginTop: 8, color: 'crimson' }}>
-                    {uploadError}
-                </div>
-            )}
-
-            {/* chat (always visible; gated until upload completes) */}
-            <ChatWindow messages={messages} />
-            <ChatInput
-                onSend={handleSendMessage}
-                disabled={!isUploaded || isUploading}
-                placeholder={isUploaded ? 'Ask a question about your PDF…' : 'Upload a PDF to enable chat…'}
-            />
+            <h1 className="text-xl font-semibold text-slate-900">PdfAgent</h1>
+          </div>
+          {pdfName && (
+            <div className="flex items-center gap-4">
+              <div className="text-right">
+                <p className="text-xs text-slate-500">Current document</p>
+                <p className="text-sm font-medium text-slate-900 truncate max-w-xs">{pdfName}</p>
+              </div>
+              <button
+                onClick={handleNewChat}
+                className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-900 font-medium rounded-lg transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+                New Chat
+              </button>
+            </div>
+          )}
         </div>
-    );
-}
+      </header>
 
-export default App;
+      {/* Main content */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Sidebar */}
+        <div className="w-80 flex-shrink-0 overflow-y-auto">
+          <UploadPanel onUploadSuccess={handleUploadSuccess} currentPDF={pdfName} />
+        </div>
+
+        {/* Chat area */}
+        <div className="flex-1 overflow-hidden">
+          {threadId && <ChatInterface threadId={threadId} pdfLoaded={pdfName !== null} />}
+        </div>
+      </div>
+    </div>
+  );
+}

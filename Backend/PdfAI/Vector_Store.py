@@ -1,9 +1,27 @@
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import Chroma
+from pathlib import Path
 
-def ingest(pdf_path: str, persist_directory: str = "./chroma_db"):
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.vectorstores import Chroma
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+# from langchain_ollama import OllamaEmbeddings
+
+PERSIST_DIR = str((Path(__file__).resolve().parent / "chroma_db").resolve())
+COLLECTION_NAME = "pdf_agent"
+EMBEDDING_MODEL = "models/text-embedding-004"
+
+
+def _get_embeddings() -> GoogleGenerativeAIEmbeddings:
+    return GoogleGenerativeAIEmbeddings(model=EMBEDDING_MODEL)
+    # return OllamaEmbeddings(model="nomic-embed-text")
+
+
+def ingest(
+    pdf_path: str,
+    persist_directory: str = PERSIST_DIR,
+    collection_name: str = COLLECTION_NAME,
+    reset: bool = True,
+):
     loader = PyPDFLoader(pdf_path)
     pages = loader.load()
 
@@ -13,20 +31,40 @@ def ingest(pdf_path: str, persist_directory: str = "./chroma_db"):
     )
     chunks = splitter.split_documents(pages)
 
-    embeddings = OllamaEmbeddings(model="nomic-embed-text")
-    db = Chroma.from_documents(
-        documents=chunks,
-        embedding=embeddings,
+    embeddings = _get_embeddings()
+    # embeddings = OllamaEmbeddings(model="nomic-embed-text")
+    db = Chroma(
         persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
     )
+
+    if reset:
+        try:
+            db.delete_collection()
+        except Exception:
+            pass
+        db = Chroma(
+            persist_directory=persist_directory,
+            embedding_function=embeddings,
+            collection_name=collection_name,
+        )
+
+    db.add_documents(chunks)
     db.persist()
     return db
 
-def search(question: str):
-    embeddings = OllamaEmbeddings(model="nomic-embed-text")
+
+def search(
+    question: str,
+    persist_directory: str = PERSIST_DIR,
+    collection_name: str = COLLECTION_NAME,
+):
+    embeddings = _get_embeddings()
+    # embeddings = OllamaEmbeddings(model="nomic-embed-text")
     db = Chroma(
-        persist_directory="./chroma_db",
-        embedding_function=embeddings
+        persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
     )
-    results = db.similarity_search(question, k=3)
-    return results
+    return db.similarity_search(question, k=3)

@@ -6,6 +6,7 @@ import sys
 
 def main():
     """Run administrative tasks."""
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'Backend'))
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'PdfAI.settings')
     try:
         from django.core.management import execute_from_command_line

@@ -39,6 +39,11 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+# Render sets this automatically for web services.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if _render_host:
+    ALLOWED_HOSTS.append(_render_host)
+
 
 # Application definition
 

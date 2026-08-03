@@ -9,7 +9,7 @@ from PdfAI.Vector_Store import search
 
 load_dotenv()
 
-CHAT_MODEL = "gemini-1.5-flash"
+CHAT_MODEL = "gemini-2.0-flash"
 llm = ChatGoogleGenerativeAI(model=CHAT_MODEL)
 # llm = ChatOllama(model="llama2:7b-chat")
 

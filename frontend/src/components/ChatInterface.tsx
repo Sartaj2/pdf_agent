@@ -50,10 +50,19 @@ export default function ChatInterface({ threadId, pdfLoaded }: ChatInterfaceProp
         thread_id: threadId,
       });
 
+      const rawAnswer = response.answer;
+      // Safety: coerce to string in case the backend returns a content-part object
+      const answerText =
+        typeof rawAnswer === 'string'
+          ? rawAnswer
+          : typeof rawAnswer === 'object' && rawAnswer !== null
+          ? (rawAnswer as { text?: string }).text ?? JSON.stringify(rawAnswer)
+          : String(rawAnswer ?? "I couldn't find an answer to your question. Please try rephrasing it.");
+
       const assistantMessage: Message = {
         id: `msg-${Date.now()}-${Math.random()}`,
         role: 'assistant',
-        content: response.answer || "I couldn't find an answer to your question. Please try rephrasing it.",
+        content: answerText || "I couldn't find an answer to your question. Please try rephrasing it.",
         timestamp: Date.now(),
       };
 

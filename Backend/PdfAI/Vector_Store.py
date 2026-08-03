@@ -8,7 +8,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 PERSIST_DIR = str((Path(__file__).resolve().parent / "chroma_db").resolve())
 COLLECTION_NAME = "pdf_agent"
-EMBEDDING_MODEL = "models/text-embedding-004"
+EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 
 def _get_embeddings() -> GoogleGenerativeAIEmbeddings:
